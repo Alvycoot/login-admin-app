@@ -3353,6 +3353,66 @@ Hasta ahora solo lo decía la franja superior derecha del login ("Actividad regi
 - **"¿Por qué no se cierran también las funciones de `privado`?"** Supabase no publica ese esquema en la API: llamarlas desde fuera da "no existe". Además, solo responden sobre el propio usuario. Quitarles el permiso por defecto sería una limpieza opcional, no un hueco.
 - **"¿Qué queda pendiente de seguridad para una versión real?"** Las altas de usuarios con servidor (Edge Function), la política de privacidad completa, un plazo de conservación del registro y el registro de `LOGOUT` y `ACCESO_DENEGADO`.
 
+## 37. Pulido antes de la presentación: la prueba de la demo
+
+Con la versión mínima cerrada, se recorrió la demo completa con Supabase y las tres cuentas, sin cronómetro, buscando fallos: login, búsqueda, ficha, editar y crear, lector, panel del admin y la lectura directa desde la consola. Todo funcionó salvo dos cosas, un fallo y un retoque visual. Para la presentación se fijó un criterio: **pulir sí, ampliar no**, porque el informe escrito describe exactamente lo que hay.
+
+### 37.1. El activo creado no aparecía en la lista
+
+Al crear un activo, la ficha lo mostraba con "Activo creado", pero no salía en la lista, ni siquiera repitiendo la búsqueda. Había que refrescar la página.
+
+Se sumaban dos causas:
+1. **Al crear, la página no toca la lista.** Al editar sí actualiza la fila (sección 29), pero un activo nuevo no está en la lista, y añadirlo obligaría a la página a decidir si coincide con el texto buscado. Eso es copiar en JavaScript la búsqueda de `buscar_activos`, que podría descuadrarse con la de verdad.
+2. **El freno contra búsquedas repetidas** (`ultimaBuscada`, sección 27) impedía volver a buscar el mismo texto. Ese freno existe para no apuntar dos veces la misma búsqueda seguida, pero después de crear, los datos han cambiado y repetirla tiene sentido.
+
+```js
+if (activo) actualizarFila(guardado);
+else ultimaBuscada = null;
+```
+
+**El arreglo:** al crear, se suelta el freno. Volver a escribir el texto o pulsar Intro busca de nuevo y el activo aparece si coincide. Se descartaron dos alternativas:
+- **Relanzar la búsqueda automáticamente:** dejaría en el registro una `BUSQUEDA` que nadie ha hecho, y el registro tiene que decir lo que hizo cada usuario.
+- **Meter la fila a mano:** la página tendría que copiar la lógica de la búsqueda (punto 1).
+
+Al editar, el freno sigue como antes: la fila ya se actualiza sola.
+
+### 37.2. El mensaje de error del login, con transición
+
+El mensaje "Correo o contraseña incorrectos" aparecía de golpe, sin la entrada animada del resto de la aplicación. Se le dio la misma bajada que a las filas del panel (`entra-fila`, 0,45 s). Para que se note también el segundo intento fallido, aunque el texto sea el mismo, la página quita la clase, fuerza al navegador a recalcular (`void mensaje.offsetWidth`) y la vuelve a poner. Es el mismo truco que relanza la bajada de los resultados del buscador.
+
+**El primer intento seguía viéndose brusco.** La causa no era la animación, sino el sitio que ocupa el mensaje. El formulario está centrado en vertical dentro del marco de la imagen, y el mensaje vacío no ocupa espacio (`display: none`). Al aparecer, el formulario entero saltaba hacia arriba la mitad de su altura (26,6 px a 1600×900), y después entraba el texto.
+
+```css
+@keyframes abre-mensaje {
+  from { max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; opacity: 0; transform: translateY(-10px); }
+  to { max-height: 4em; }
+}
+```
+
+**El arreglo:** en el primer intento, además de entrar el texto, el hueco se abre poco a poco, desde altura, margen y relleno 0, y el formulario sube suave. En los siguientes intentos el hueco ya existe y solo entra el texto. Si se abriera y cerrara cada vez, el formulario bajaría y subiría en cada intento. La animación usa relleno `backwards`: al terminar, el tope de `4em` desaparece y el mensaje recupera su altura natural. Se descartó reservar el hueco siempre, porque cambiaría la composición del login ya aprobada.
+
+### 37.3. Cómo se probó
+
+Con una base de datos simulada que apunta cada llamada, comparando la versión nueva con la de `main`:
+
+| Prueba | `main` | Versión nueva |
+|---|---|---|
+| Crear un activo | No busca ni toca la lista | Igual |
+| Intro con el mismo texto tras crear | No busca: el activo no aparece | Busca y el activo aparece |
+| Otro Intro seguido | — | No repite: el freno vuelve a actuar |
+| Editar y pulsar Intro con el mismo texto | La fila se actualiza; no busca | Igual |
+| Primer error del login: posición del título al empezar la animación | Salta 26,6 px de golpe | La misma que antes del error |
+| Segundo error | Sin animación | `entra-fila` relanzada; el título no se mueve |
+
+La posición se midió con la animación en pausa (`getAnimations()` y `currentTime`), al empezar, a mitad y al final, a 1600×900 y a 600 px de ancho.
+
+Después, **con Supabase, por Als:** el activo nuevo aparece al volver a buscar, y el mensaje del login entra suave desde el primer intento.
+
+### 37.4. Preguntas previsibles
+
+- **"¿Por qué no aparece solo el activo que acabas de crear?"** Porque la lista es el resultado de una búsqueda, y cada búsqueda queda apuntada. Relanzarla sola dejaría en el registro algo que el usuario no ha hecho. Basta con volver a buscar.
+- **"¿Qué es el `void mensaje.offsetWidth`?"** Leer una medida obliga al navegador a aplicar los estilos en ese momento. Así "olvida" la animación anterior y la clase nueva la arranca de cero. Sin esa línea, quitar y poner la clase en el mismo instante no haría nada.
+
 ---
 
 *Pendiente como ampliación: `LOGOUT` y `ACCESO_DENEGADO`.*

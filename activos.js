@@ -463,6 +463,9 @@ async function abrirFormulario(activo) {
         const guardado = Object.assign({}, data[0], { fondo_nombre: nombreFondo(data[0].fondo_id) });
         seleccionado = guardado.id;
         if (activo) actualizarFila(guardado);
+        // Un activo nuevo no se añade a la lista (la página no copia la búsqueda de la base de datos) ni se relanza
+        // la búsqueda (quedaría apuntada una BUSQUEDA que nadie ha hecho). Se suelta el freno: repetir el mismo texto vuelve a buscar.
+        else ultimaBuscada = null;
         marcarSeleccionada();
         pintarFicha(guardado, activo ? "Cambios guardados. La modificación queda registrada." : "Activo creado. La creación queda registrada.");
     });

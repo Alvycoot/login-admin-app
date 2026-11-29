@@ -254,6 +254,15 @@ button { font: inherit; cursor: pointer; }
 
 #mensaje { margin: 16px 0 0; font-size: 14px; text-align: center; }
 #mensaje:empty { display: none; }
+/* El error del login baja y aparece como las filas del panel (entra-fila, más abajo); login.js la relanza en cada intento */
+#mensaje.mensaje-entra { animation: entra-fila 0.45s ease-out both; }
+/* La primera vez, además, se abre su hueco (altura, margen y relleno desde 0): el formulario está centrado en el marco
+   y, si el hueco apareciera de golpe, saltaría. "backwards": al terminar, la altura vuelve a ser la natural (sin tope). */
+#mensaje.mensaje-abre { overflow: hidden; animation: abre-mensaje 0.45s ease-out backwards; }
+@keyframes abre-mensaje {
+  from { max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; opacity: 0; transform: translateY(-10px); }
+  to { max-height: 4em; }
+}
 
 .mensaje-error { color: var(--error); background: var(--error-suave); padding: 8px 12px; }
 .mensaje-exito { color: var(--exito); background: var(--exito-suave); padding: 8px 12px; }
