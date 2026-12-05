@@ -2,6 +2,8 @@
 
 Aplicación web con login, base de datos y panel de administrador, construida como proyecto de aprendizaje y presentación técnica.
 
+![Recorrido del proyecto: de la idea a la versión mínima, en 11 fases](docs/img/infografia-recorrido.webp)
+
 Temática: activos inmobiliarios ficticios (fondos, activos, suministros). Datos inventados.
 
 ## Diagramas
